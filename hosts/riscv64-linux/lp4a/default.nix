@@ -5,7 +5,6 @@
   inputs,
   lib,
   nixpkgs,
-  pkgs,
   ...
 }:
 {
@@ -30,9 +29,6 @@
 
     home = null;
     programs.fish = null;
-    # The nixvim editor brings language servers (nodejs, boost, ...) to build
-    # for riscv64; bare Neovim below instead.
-    programs.neovim = null;
     system.nix = null;
   };
 
@@ -53,14 +49,27 @@
   environment.etc."nix/inputs/nixpkgs".source = "${nixpkgs}";
 
   # Headless: what licheepi4a.nix adds for a desktop stays out, as it is all
-  # cross-compiled. Without graphics, no Mesa; and no fastfetch, which is
-  # always built against EFL and with it GTK, GStreamer and PipeWire.
+  # cross-compiled. Without graphics, no Mesa. fastfetch (which licheepi4a.nix
+  # adds) is always built against EFL, ImageMagick, X11 and Wayland, and with
+  # them GTK, GStreamer and PipeWire: here it is built with only what a
+  # headless system has, and detects the rest as missing.
   hardware.graphics.enable = lib.mkForce false;
-  nixpkgs.overlays = [ (_: prev: { fastfetch = prev.emptyDirectory; }) ];
-  # Neovim without its wrapper, which brings Python and wl-clipboard (Perl,
-  # xdg-utils).
-  environment.systemPackages = [ pkgs.neovim-unwrapped ];
-  environment.variables.EDITOR = "nvim";
+  nixpkgs.overlays = [
+    (_: prev: {
+      fastfetch = prev.fastfetch-unwrapped.overrideAttrs {
+        buildInputs = with prev; [
+          dbus
+          libdrm
+          libelf
+          pcre2
+          sqlite
+          util-linux
+          yyjson
+          zlib
+        ];
+      };
+    })
+  ];
 
   time.timeZone = "Asia/Shanghai";
   services.timesyncd.enable = true;

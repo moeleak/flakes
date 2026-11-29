@@ -256,6 +256,35 @@ in
 
     networking.networkmanager.unmanaged = [ "interface-name:dn42*" ];
 
+    # Tailscale, sing-box's endpoint, offers its peers all of the node's
+    # addresses, the DN42 ones too, and would go over DN42 to another node:
+    # its port (lib/dn42.nix) is dropped on the DN42 interfaces, in a table
+    # of its own, as the firewall is off and sing-box keeps tables of its own.
+    systemd.services.dn42-no-tailscale = lib.mkIf (config.my.services.sing-box != null) {
+      description = "Keep Tailscale off DN42";
+      wantedBy = [ "multi-user.target" ];
+      before = [ "sing-box.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.nftables}/bin/nft -f ${pkgs.writeText "dn42-no-tailscale.nft" ''
+          table inet dn42-no-tailscale
+          delete table inet dn42-no-tailscale
+          table inet dn42-no-tailscale {
+            chain input {
+              type filter hook input priority filter; policy accept;
+              iifname "dn42*" udp dport ${toString dn42.tailscalePort} drop
+            }
+            chain output {
+              type filter hook output priority filter; policy accept;
+              oifname "dn42*" udp sport ${toString dn42.tailscalePort} drop
+            }
+          }
+        ''}";
+        ExecStop = "${pkgs.nftables}/bin/nft delete table inet dn42-no-tailscale";
+      };
+    };
+
     # Under resolved, the containers would get all its servers, DN42's among
     # them; they keep `nameservers`. Docker's networks, by default each a /16
     # from 172.17.0.0 to 172.31.0.0, would take DN42's ranges (lib/dn42.nix),

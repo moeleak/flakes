@@ -241,16 +241,22 @@ in
   };
 
   endpoints = [
-    {
-      type = "tailscale";
-      tag = "tailscale-endpoint";
-      auth_key = "";
-      hostname = config.networking.hostName;
-      domain_resolver = {
-        # Keep Tailscale available when the Lab relay is unavailable.
-        server = if isLabClient then "doh-cn" else "doh-proxy";
-      };
-    }
+    (
+      {
+        type = "tailscale";
+        tag = "tailscale-endpoint";
+        auth_key = "";
+        hostname = config.networking.hostName;
+        domain_resolver = {
+          # Keep Tailscale available when the Lab relay is unavailable.
+          server = if isLabClient then "doh-cn" else "doh-proxy";
+        };
+      }
+      // lib.optionalAttrs isDn42Node {
+        # The port the node keeps off DN42 (lib/dn42.nix).
+        listen_port = dn42.tailscalePort;
+      }
+    )
   ];
   inbounds = [
     (

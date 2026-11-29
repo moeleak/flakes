@@ -111,6 +111,14 @@ in
   # East. Of a network's paths of one length, BIRD takes those from its
   # region (bird.conf); a VM, without peers of its own, has none.
   internalPort = 23507;
+
+  # The UDP port of the nodes' Tailscale, sing-box's endpoint
+  # (modules/common/services/sing-box), which their kernels keep off the DN42
+  # interfaces (modules/nixos/services/dn42). Tailscale offers its peers every
+  # address a node has, the DN42 ones too, and took DN42 between two nodes in
+  # China, through the one in Los Angeles.
+  tailscalePort = 41641;
+
   nodes = {
     an4 = {
       id = 1;

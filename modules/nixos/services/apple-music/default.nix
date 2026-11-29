@@ -100,14 +100,32 @@ in
       "d /var/lib/apple-music-wrapper/data 0755 root root -"
     ];
 
-    # The wrapper dies on a FairPlay error it cannot recover from (as on
-    # 2026-11-23: KDCanProcessCKC -42786 while refreshing its decrypt
-    # context), yet its launcher exits 0, so oci-containers' on-failure never
-    # restarts it and the bot is left with nothing on 127.0.0.1:10020.
-    systemd.services.docker-apple-music-wrapper.serviceConfig = {
-      Restart = lib.mkForce "always";
-      RestartSec = 5;
-    };
+    systemd.services = lib.mkMerge [
+      # A switch that changes Docker's settings stops dockerd for a few
+      # seconds, and the containers' units fail with it. The bot's restart
+      # starts the other two first, and when they fail, the bot's start fails
+      # on them, which systemd never retries: on 2026-11-28 the bot was left
+      # stopped for 13 hours. So dockerd starts all three once it is back,
+      # and they retry slowly enough not to reach systemd's start limit
+      # before it is.
+      (lib.genAttrs
+        (map (name: "docker-${name}") [
+          "apple-music-wrapper"
+          "telegram-bot-api"
+          "apple-music-downloader-bot"
+        ])
+        (_: {
+          wantedBy = [ "docker.service" ];
+          serviceConfig.RestartSec = 5;
+        })
+      )
+
+      # The wrapper dies on a FairPlay error it cannot recover from (as on
+      # 2026-11-23: KDCanProcessCKC -42786 while refreshing its decrypt
+      # context), yet its launcher exits 0, so oci-containers' on-failure
+      # never restarts it and the bot is left with nothing on 127.0.0.1:10020.
+      { docker-apple-music-wrapper.serviceConfig.Restart = lib.mkForce "always"; }
+    ];
 
     virtualisation.oci-containers = {
       backend = "docker";

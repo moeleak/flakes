@@ -404,12 +404,22 @@ in
       }
     ) (lib.filterAttrs (_: vm: vm.dn42 != null) vms);
 
-    # NOCOW: the disks are large images rewritten in place, on btrfs.
+    # NOCOW: the disks are large images rewritten in place, on btrfs. QEMU
+    # writes them with O_DIRECT, which on a COW file collides with its page
+    # cache (btrfs serves some of that I/O buffered) and fails the guests'
+    # flushes. Each VM's directory is marked too: tmpfiles creates it before
+    # it marks /var/lib/vms, so it doesn't inherit it. A file takes the mark
+    # only while empty: a disk made in an unmarked directory stays COW.
     systemd.tmpfiles.rules = [
       "d /var/lib/vms 0750 vm vm -"
       "h /var/lib/vms - - - - +C"
     ]
-    ++ lib.mapAttrsToList (name: _: "d ${stateDir name} 0750 vm vm -") vms;
+    ++ lib.concatLists (
+      lib.mapAttrsToList (name: _: [
+        "d ${stateDir name} 0750 vm vm -"
+        "h ${stateDir name} - - - - +C"
+      ]) vms
+    );
 
     systemd.network = {
       enable = true;

@@ -75,6 +75,15 @@
   services.timesyncd.enable = true;
   i18n.defaultLocale = "en_US.UTF-8";
 
+  # Swap, compressed and in RAM, so that the eMMC gets none of it. A native
+  # Nix build runs four linkers at once, and those of gcc take about 4 GiB
+  # each, a little more than the 16 GiB there are: without swap the kernel
+  # killed one of them.
+  zramSwap = {
+    enable = true;
+    memoryPercent = 100;
+  };
+
   networking = {
     useNetworkd = true;
     useDHCP = false;

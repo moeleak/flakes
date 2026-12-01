@@ -1,0 +1,42 @@
+--- a/kitty/char-props.c
++++ b/kitty/char-props.c
+@@ -20,7 +20,10 @@
+ CharProps
+ char_props_for(char_type ch) {
+     ch = ensure_char_in_range(ch);
+-    return CharProps_t3[CharProps_t2[(CharProps_t1[ch >> CharProps_shift] << CharProps_shift) + (ch & CharProps_mask)]];
++    CharProps props = CharProps_t3[CharProps_t2[(CharProps_t1[ch >> CharProps_shift] << CharProps_shift) + (ch & CharProps_mask)]];
++    // Circled digits use the same two cells as CJK characters.
++    if ((ch >= 0x2460 && ch <= 0x2473) || ch == 0x24ea) props.shifted_width = 6;
++    return props;
+ }
+ 
+ void
+--- a/tools/wcswidth/char-props.go
++++ b/tools/wcswidth/char-props.go
+@@ -3,9 +3,12 @@
+ import (
+ 	"fmt"
+ 	"iter"
++	"os"
+ )
+ 
+ var _ = fmt.Print
++
++var wideCircledDigits = os.Getenv("KITTY_CIRCLED_DIGITS_WIDE") == "1"
+ 
+ func ensure_char_in_range(value uint32) uint32 {
+ 	// Branchless: if (value > MAX_UNICODE) value = 0
+@@ -17,7 +20,11 @@
+ 
+ func CharPropsFor(ch rune) CharProps {
+ 	q := ensure_char_in_range(uint32(ch))
+-	return charprops_for(q)
++	props := charprops_for(q)
++	if wideCircledDigits && ((ch >= 0x2460 && ch <= 0x2473) || ch == 0x24ea) {
++		props.Set_shifted_width(6)
++	}
++	return props
+ }
+ 
+ func IteratorOverGraphemes(text string) iter.Seq[string] {

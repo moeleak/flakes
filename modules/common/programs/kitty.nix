@@ -16,13 +16,19 @@ in
   };
 
   config = lib.mkIf (cfg != null) {
+    nixpkgs.overlays = [ (import ../../../overlays/kitty-circled-digits.nix) ];
+
     home-manager.users.${config.my.user} = {
       programs.kitty = {
         enable = true;
         font.name = "Maple Mono NF CN";
         font.size = if isLinux then 14 else 18;
         font.package = pkgs.maple-mono.NF-CN;
-        settings.macos_option_as_alt = true;
+        settings = {
+          macos_option_as_alt = true;
+          # Match Fish and kitten's width calculations to the patched terminal.
+          env = "KITTY_CIRCLED_DIGITS_WIDE=1";
+        };
         themeFile = "Nord";
       };
     };

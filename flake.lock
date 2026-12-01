@@ -285,11 +285,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795981558,
-        "narHash": "sha256-TNUUpDa35Hd58xS/okAVhefQ1C+mdzOw+/e8HejTKpU=",
+        "lastModified": 1796116774,
+        "narHash": "sha256-8ZGI9hjul7Sn6m2//LILULUY66U4Skme6A0dONuxItg=",
         "owner": "moeleak",
         "repo": "nixos-licheepi4a",
-        "rev": "73981ff5ab04889513b0903c871758c12da4c38f",
+        "rev": "d2dab990dc5eec3bf89b7d6ee4bf243cab0c4f2a",
         "type": "github"
       },
       "original": {

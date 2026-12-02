@@ -104,5 +104,6 @@ in
         };
       };
     };
+    lean.enable = true;
   };
 }

@@ -42,6 +42,30 @@ in
   # boot.scr set it before; extlinux's APPEND is all of the command line.
   boot.kernelParams = [ "root=/dev/mmcblk\${mmcdev}p2" ];
 
+  # Now and then, after a reboot, the kernel fails to bring up the eMMC (the
+  # next boot finds it again). Stage 1 then waits for the root partition
+  # until it gives up into emergency mode, where nobody can log in: on
+  # 2026-12-02 the board sat there for almost four hours. Instead it reboots
+  # half a minute later, which leaves that long to read the error on the
+  # serial console. A reboot goes through the AON firmware (OpenSBI offers no
+  # SRST here), so its driver has to be in stage 1 too.
+  boot.initrd = {
+    kernelModules = [ "th1520_aon_reboot" ];
+    systemd.services.reboot-on-failure = {
+      description = "Reboot when stage 1 fails";
+      wantedBy = [ "emergency.target" ];
+      unitConfig = {
+        DefaultDependencies = false;
+        SuccessAction = "reboot-force";
+        FailureAction = "reboot-force";
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.coreutils}/bin/sleep 30";
+      };
+    };
+  };
+
   sdImage = {
     populateFirmwareCommands = lib.mkForce ''
       cp ${pkgsKernel.thead-opensbi}/share/opensbi/lp64/generic/firmware/fw_dynamic.bin firmware/fw_dynamic.bin

@@ -46,6 +46,10 @@
   };
   security.sudo.wheelNeedsPassword = false;
 
+  # It always is a container: starship need not say so on every prompt
+  # (`⬢ [Systemd]`).
+  home-manager.users.moeleak.programs.starship.settings.container.disabled = true;
+
   # eth0 by DHCP, and names from OrbStack's resolver.
   networking = {
     useDHCP = false;

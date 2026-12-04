@@ -100,9 +100,9 @@
           lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir)
         );
 
-      # A host in hosts/x86_64-linux, as both nixosConfigurations and colmena
-      # build it.
-      x86Modules = name: host: [
+      # A host in hosts/x86_64-linux or hosts/aarch64-linux, as both
+      # nixosConfigurations and colmena build it.
+      linuxModules = name: host: [
         ./modules/nixos
         host
         { networking.hostName = name; }
@@ -189,7 +189,15 @@
           lib.nixosSystem {
             system = "x86_64-linux";
             inherit specialArgs;
-            modules = x86Modules name host;
+            modules = linuxModules name host;
+          }
+        )
+        // hostsIn ./hosts/aarch64-linux (
+          name: host:
+          lib.nixosSystem {
+            system = "aarch64-linux";
+            inherit specialArgs;
+            modules = linuxModules name host;
           }
         )
         // {
@@ -222,7 +230,7 @@
           targetUser = "root";
         }
         // deployment;
-        imports = x86Modules name (./hosts/x86_64-linux + "/${name}") ++ [ (nixosSystemModule nixpkgs) ];
+        imports = linuxModules name (./hosts/x86_64-linux + "/${name}") ++ [ (nixosSystemModule nixpkgs) ];
       }) deployTargets;
 
       darwinConfigurations = hostsIn ./hosts/aarch64-darwin (

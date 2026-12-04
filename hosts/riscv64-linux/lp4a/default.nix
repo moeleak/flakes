@@ -41,6 +41,15 @@
         "flakes"
         "pipe-operators"
       ];
+      # A native build takes days here (microfetch's, which needs LLVM and
+      # rustc, has run since 2026-12-01), and a garbage collection such as
+      # `nh clean all` keeps only what a root reaches: the result, not what
+      # it was built with. With these it also keeps the outputs of the
+      # derivations behind each root, so a root on a derivation, or on its
+      # output, keeps its whole build. Such roots, made by hand, are in
+      # /nix/var/nix/gcroots/lp4a-native; nh leaves them alone.
+      keep-outputs = true;
+      keep-derivations = true;
     };
     # `nix shell nixpkgs#...` and <nixpkgs> use the nixpkgs this system is built from
     registry.nixpkgs.flake = nixpkgs;

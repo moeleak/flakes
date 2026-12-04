@@ -206,6 +206,17 @@ in
     ]
     ++ [
       {
+        # .local is multicast DNS's: no unicast server has those names, and
+        # one asked for them should answer NXDOMAIN (RFC 6762, 22.1). macOS
+        # also asks unicast DNS for a name with two labels or more before
+        # .local, such as OrbStack's nixos.orb.local, and took the FakeIP
+        # from here, which came before OrbStack's answer over mDNS and led
+        # nowhere.
+        domain_suffix = [ "local" ];
+        action = "predefined";
+        rcode = "NXDOMAIN";
+      }
+      {
         # No IPv6 for the portal: the campus network has none. An empty answer,
         # as a per-rule strategy cannot sit beside query_type rules in 1.14.
         domain_suffix = [ portalDomain ];

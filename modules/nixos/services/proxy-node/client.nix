@@ -93,6 +93,11 @@ in
       ++ [
         {
           rule_set = [ "geosite-cn" ];
+          query_type = [ "AAAA" ];
+          action = "predefined";
+        }
+        {
+          rule_set = [ "geosite-cn" ];
           server = "dns-cn";
         }
       ];

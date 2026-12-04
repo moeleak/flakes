@@ -5,7 +5,12 @@
 # carries its traffic. Deployed from inside it, where the Mac's files are at
 # the same paths:
 #   nixos-rebuild switch --sudo --flake /Users/lolimaster/Projects/flakes#LoliIsland-Orb
-{ lib, modulesPath, ... }:
+{
+  lib,
+  modulesPath,
+  pkgs,
+  ...
+}:
 {
   imports = [ "${modulesPath}/virtualisation/lxc-container.nix" ];
 
@@ -32,7 +37,8 @@
       createHome = true;
       home = "/home/moeleak";
       homeMode = "700";
-      useDefaultShell = true;
+      # With the prompt (starship) of modules/common/programs/fish.nix.
+      shell = pkgs.fish;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMz+2frjnWmRB86/XlWOaPLxSWnQRIAwf7x83v8xTaHw i@leak.moe"
       ];

@@ -317,11 +317,11 @@
     },
     "nixpkgs-licheepi4a": {
       "locked": {
-        "lastModified": 1796481190,
-        "narHash": "sha256-1myCtJAkFPnxQMbs0q3fUZrcrNGqEkQpNWpnf6QYGXY=",
+        "lastModified": 1796490348,
+        "narHash": "sha256-dqlz5Unr16p9ka+saVf9aBYp0+5igYFcVwEej3xROZQ=",
         "owner": "moeleak",
         "repo": "nixpkgs",
-        "rev": "e364496fb881ae79f5223f192dbf1247fca72642",
+        "rev": "e80f629366bfbf1b285b09ecfc005b7a88531489",
         "type": "github"
       },
       "original": {

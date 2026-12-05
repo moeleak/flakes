@@ -28,7 +28,6 @@
     services.dn42.name = "lp4a";
 
     home = null;
-    programs.fish = null;
     system.nix = null;
   };
 

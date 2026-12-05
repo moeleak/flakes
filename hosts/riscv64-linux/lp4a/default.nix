@@ -1,6 +1,6 @@
 # LicheePi 4A (RISC-V), cross-compiled on x86_64 and deployed with colmena.
 # It is built from its own nixpkgs (the nixos-licheepi4a input), so it keeps
-# its own nix settings and only a bare Home Manager profile.
+# its own nix settings; of the user's Home Manager environment it has fish's.
 {
   inputs,
   lib,
@@ -27,7 +27,14 @@
     # A DN42 node (lib/dn42.nix); it connects to an4 and as3, which wait for it.
     services.dn42.name = "lp4a";
 
-    home = null;
+    # Of the user's Home Manager environment (my.home), only fish's settings,
+    # with its colors, starship, zoxide and fzf, as on the PC. The rest is
+    # mostly packages, which would all be cross-compiled here.
+    packages.cli = null;
+    packages.dev = null;
+    programs.direnv = null;
+    programs.git = null;
+    programs.pi = null;
     system.nix = null;
   };
 
@@ -125,10 +132,5 @@
     };
   };
 
-  home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    backupFileExtension = "hm-backup";
-    users.moeleak.home.stateVersion = "25.11";
-  };
+  home-manager.backupFileExtension = "hm-backup";
 }

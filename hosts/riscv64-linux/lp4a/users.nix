@@ -6,8 +6,7 @@ in
   users.users."moeleak" = {
     isNormalUser = true;
     home = "/home/moeleak";
-    # Plain fish: the prompt and helpers of modules/common/programs/fish.nix
-    # are Home Manager's, which this host leaves out (my.home = null).
+    # Set up by modules/common/programs/fish.nix, as on the PC.
     shell = pkgs.fish;
     extraGroups = [
       "users"

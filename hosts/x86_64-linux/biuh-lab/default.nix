@@ -113,6 +113,10 @@ in
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
     kernelModules = [ "tcp_bbr" ];
+    # riscv64 programs run under QEMU here, so that Nix builds for lp4a what
+    # cannot be cross-compiled (GHC, since 9.6): the derivations lp4a would
+    # build itself, on 104 cores instead of its four.
+    binfmt.emulatedSystems = [ "riscv64-linux" ];
     kernel.sysctl = {
       "net.core.default_qdisc" = "fq";
       "net.ipv4.tcp_congestion_control" = "bbr";

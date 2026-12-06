@@ -2,7 +2,9 @@
 # Its Auto Peer took as3's key and gave the tunnel's addresses, the VXLAN and
 # ours on the peering LAN, which its hubs in Singapore and France are on
 # too. Its route servers take only a member's own networks, a path of one AS
-# with valid ROAs. The hub's name has only an IPv6 address, 10 ms away.
+# with valid ROAs. Only the US one has a session with us: France's (::253)
+# and Singapore's (::254) reset ours. The hub's name has only an IPv6
+# address, 10 ms away.
 {
   asn = 4242420091;
   endpoint = "ipv6.us-ix.dn42.yukifia.moe:91";
@@ -15,7 +17,5 @@
   lanAddress = "fdf2:68c0:f06c:abcd:3::3507/64";
   routeServers = {
     us = "fdf2:68c0:f06c:abcd::252";
-    fr = "fdf2:68c0:f06c:abcd::253";
-    sg = "fdf2:68c0:f06c:abcd::254";
   };
 }

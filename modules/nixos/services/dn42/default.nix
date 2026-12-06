@@ -42,8 +42,31 @@
 #
 # A peer's name becomes the interface dn42-<name>, so at most 10 characters.
 #
+# The IXes the node is on are the files in ixes/<node>/, one an IX, named by
+# it:
+#
+#   # ixes/as3/<name>.nix
+#   {
+#     asn = 4242420000;          # its route servers'
+#     endpoint = "host:port";    # its hub's
+#     publicKey = "…";           # its hub's
+#     port = 30000;              # ours; default 3 and the ASN's last 4 digits
+#     address = "10.0.0.2/24";   # ours on the tunnel
+#     hub = "10.0.0.1";          # the hub's on the tunnel
+#     vni = 10000;               # the VXLAN's between the two,
+#     vxlanPort = 4789;          # to this port
+#     mtu = 1280;                # the peering LAN's
+#     lanAddress = "fd00::2/64"; # ours on the peering LAN
+#     routeServers = { us = "fd00::1"; }; # theirs there, a session each
+#   }
+#
+# Its tunnel to the hub is the WireGuard interface dn42-ix-<name>, which
+# carries the peering LAN as the VXLAN ix-<name>, so an IX's name is at most
+# 7 characters. Over the IPv6 address, the sessions with the route servers
+# carry IPv4 too (bird.conf's ebgp_route_server).
+#
 # BIRD's configuration is bird.conf, after this node's values as constants
-# and followed by stayrtr and a session per tunnel (lib/dn42-node.nix, which
+# and followed by stayrtr and the sessions (lib/dn42-node.nix, which
 # the VMs on DN42 share; modules/nixos/services/vms). It follows
 # https://dn42.dev/howto/Bird2: ROA-filtered eBGP. stayrtr serves BIRD the
 # registry's ROAs over RTR, from the export at dn42.burble.com, and BIRD
@@ -67,7 +90,9 @@ let
     node
     others
     tunnels
+    ixes
     interface
+    ixInterface
     rtrPort
     birdConfig
     ;
@@ -201,7 +226,23 @@ in
             )
           ];
         }
-      ) tunnels;
+      ) tunnels
+      // lib.mapAttrs' (
+        name: ix:
+        lib.nameValuePair "60-${ixInterface name}" {
+          netdevConfig = {
+            Kind = "vxlan";
+            Name = ixInterface name;
+            MTUBytes = ix.mtu;
+          };
+          vxlanConfig = {
+            VNI = ix.vni;
+            Local = lib.head (lib.splitString "/" ix.address);
+            Remote = ix.hub;
+            DestinationPort = ix.vxlanPort;
+          };
+        }
+      ) ixes;
 
       networks = {
         "60-dn42" = {
@@ -218,7 +259,12 @@ in
         name: tunnel:
         lib.nameValuePair "60-${interface name}" {
           matchConfig.Name = interface name;
-          address = [ "${tunnel.localLinkLocal}/64" ];
+          # An IX's tunnel has the address its hub gave, and carries its
+          # peering LAN.
+          address = [
+            (if tunnel.ix == null then "${tunnel.localLinkLocal}/64" else ixes.${tunnel.ix}.address)
+          ];
+          vxlan = lib.optional (tunnel.ix != null) (ixInterface tunnel.ix);
           networkConfig = {
             LinkLocalAddressing = "no";
             IPv6AcceptRA = false;
@@ -227,7 +273,19 @@ in
           };
           linkConfig.RequiredForOnline = "no";
         }
-      ) tunnels;
+      ) tunnels
+      // lib.mapAttrs' (
+        name: ix:
+        lib.nameValuePair "60-${ixInterface name}" {
+          matchConfig.Name = ixInterface name;
+          address = [ ix.lanAddress ];
+          networkConfig = {
+            IPv6AcceptRA = false;
+            IPv4ReversePathFilter = "no";
+          };
+          linkConfig.RequiredForOnline = "no";
+        }
+      ) ixes;
     };
 
     # DN42's names, and the reverse names of its ranges, go to its anycast
@@ -254,7 +312,10 @@ in
       };
     };
 
-    networking.networkmanager.unmanaged = [ "interface-name:dn42*" ];
+    networking.networkmanager.unmanaged = [
+      "interface-name:dn42*"
+      "interface-name:ix-*"
+    ];
 
     # Tailscale, sing-box's endpoint, offers its peers all of the node's
     # addresses, the DN42 ones too, and would go over DN42 to another node:
@@ -274,16 +335,50 @@ in
             chain input {
               type filter hook input priority filter; policy accept;
               iifname "dn42*" udp dport ${toString dn42.tailscalePort} drop
+              iifname "ix-*" udp dport ${toString dn42.tailscalePort} drop
             }
             chain output {
               type filter hook output priority filter; policy accept;
               oifname "dn42*" udp sport ${toString dn42.tailscalePort} drop
+              oifname "ix-*" udp sport ${toString dn42.tailscalePort} drop
             }
           }
         ''}";
         ExecStop = "${pkgs.nftables}/bin/nft delete table inet dn42-no-tailscale";
       };
     };
+
+    # An IX's VXLAN takes frames with its VNI that come to its port from
+    # anywhere, and sends their replies back where they came from: with the
+    # firewall off, anyone could put frames on the peering LAN. Only what
+    # comes through the IXes' tunnels reaches the port.
+    systemd.services.dn42-ix =
+      let
+        list = lib.concatStringsSep ", ";
+        ports = lib.unique (lib.mapAttrsToList (_: ix: toString ix.vxlanPort) ixes);
+        tunnelInterfaces = lib.mapAttrsToList (name: _: ''"${interface name}"'') (
+          lib.filterAttrs (_: tunnel: tunnel.ix != null) tunnels
+        );
+      in
+      lib.mkIf (ixes != { }) {
+        description = "Keep the IXes' VXLAN to their tunnels";
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.nftables}/bin/nft -f ${pkgs.writeText "dn42-ix.nft" ''
+            table inet dn42-ix
+            delete table inet dn42-ix
+            table inet dn42-ix {
+              chain input {
+                type filter hook input priority filter; policy accept;
+                iifname != { ${list tunnelInterfaces} } udp dport { ${list ports} } drop
+              }
+            }
+          ''}";
+          ExecStop = "${pkgs.nftables}/bin/nft delete table inet dn42-ix";
+        };
+      };
 
     # Under resolved, the containers would get all its servers, DN42's among
     # them; they keep `nameservers`. Docker's networks, by default each a /16

@@ -1,5 +1,6 @@
-# A node on DN42 (lib/dn42.nix): its tunnels, to the other nodes and to its
-# eBGP peers (modules/nixos/services/dn42/peers/<name>/), and BIRD's
+# A node on DN42 (lib/dn42.nix): its tunnels, to the other nodes, to its
+# eBGP peers (modules/nixos/services/dn42/peers/<name>/) and to the hubs of
+# the IXes it is on (modules/nixos/services/dn42/ixes/<name>/), and BIRD's
 # configuration for them. Read by the NixOS nodes
 # (modules/nixos/services/dn42) and by the VMs' cloud-init
 # (modules/nixos/services/vms), so that all run the same BIRD.
@@ -37,36 +38,62 @@ let
       inherit port;
       localLinkLocal = node.linkLocal;
       presharedKey = false;
+      ix = null;
       inherit (other) publicKey linkLocal;
     }
   ) (lib.filterAttrs reachable (removeAttrs dn42.nodes [ name ]));
-  peersDir = ../modules/nixos/services/dn42/peers + "/${name}";
-  peerFiles = lib.optionalAttrs (builtins.pathExists peersDir) (
-    lib.filterAttrs (file: type: type == "regular" && lib.hasSuffix ".nix" file) (
-      builtins.readDir peersDir
-    )
-  );
-  peers = lib.mapAttrs' (
-    file: _:
+
+  # This node's files in modules/nixos/services/dn42/<kind>/, by name.
+  nodeFiles =
+    kind:
     let
-      peer = import (peersDir + "/${file}");
+      dir = ../modules/nixos/services/dn42 + "/${kind}/${name}";
+      files = lib.optionalAttrs (builtins.pathExists dir) (
+        lib.filterAttrs (file: type: type == "regular" && lib.hasSuffix ".nix" file) (builtins.readDir dir)
+      );
     in
-    lib.nameValuePair (lib.removeSuffix ".nix" file) (
-      {
-        internal = false;
-        endpoint = null;
-        # 2 followed by the last four digits of their ASN.
-        port = 20000 + lib.mod peer.asn 10000;
-        localLinkLocal = node.linkLocal;
-        presharedKey = false;
-        regions = null;
-      }
-      // peer
-    )
-  ) peerFiles;
-  tunnels = others // peers;
+    lib.mapAttrs' (
+      file: _: lib.nameValuePair (lib.removeSuffix ".nix" file) (import (dir + "/${file}"))
+    ) files;
+  peers = lib.mapAttrs (
+    _: peer:
+    {
+      internal = false;
+      endpoint = null;
+      # 2 followed by the last four digits of their ASN.
+      port = 20000 + lib.mod peer.asn 10000;
+      localLinkLocal = node.linkLocal;
+      presharedKey = false;
+      regions = null;
+      ix = null;
+    }
+    // peer
+  ) (nodeFiles "peers");
+
+  # The IXes, each with a tunnel to its hub, `ix-<name>` among the tunnels,
+  # which carries the IX's peering LAN, the VXLAN `ixInterface`. BIRD has a
+  # session with each of its route servers there.
+  ixes = lib.mapAttrs (
+    _: ix:
+    {
+      # 3 followed by the last four digits of the route servers' ASN.
+      port = 30000 + lib.mod ix.asn 10000;
+    }
+    // ix
+  ) (nodeFiles "ixes");
+  ixTunnels = lib.mapAttrs' (
+    name: ix:
+    lib.nameValuePair "ix-${name}" {
+      internal = false;
+      inherit (ix) endpoint publicKey port;
+      presharedKey = false;
+      ix = name;
+    }
+  ) ixes;
+  tunnels = others // peers // ixTunnels;
 
   interface = name: "dn42-${name}";
+  ixInterface = name: "ix-${name}";
   protocolName = name: lib.replaceStrings [ "-" ] [ "_" ] name;
 
   bgpSession =
@@ -115,6 +142,16 @@ let
     in
     channel "ipv4" "ebgp_valid" + "\n" + channel "ipv6" "ebgp_valid_v6";
 
+  # An IX's route servers, on its peering LAN.
+  routeServerSessions =
+    name: ix:
+    lib.mapAttrsToList (server: address: ''
+      protocol bgp ebgp_ix_${protocolName name}_${server} from ebgp_route_server {
+        neighbor ${address} as ${toString ix.asn};
+        interface "${ixInterface name}";
+      }
+    '') ix.routeServers;
+
   # stayrtr notifies BIRD of each change. If BIRD starts before stayrtr
   # listens, it tries again soon, and if stayrtr goes away, it keeps the
   # ROAs it has for two days.
@@ -129,7 +166,8 @@ let
   '';
 
   # The node's values as BIRD constants, the configuration they go into
-  # (bird.conf), stayrtr, then a session per tunnel.
+  # (bird.conf), stayrtr, then a session per tunnel to a node or peer, and
+  # one per route server of its IXes.
   birdConfig = lib.concatStringsSep "\n" (
     [
       (
@@ -150,7 +188,8 @@ let
       (builtins.readFile ../modules/nixos/services/dn42/bird.conf)
     ]
     ++ lib.optional rtr rpki
-    ++ lib.mapAttrsToList bgpSession tunnels
+    ++ lib.mapAttrsToList bgpSession (others // peers)
+    ++ lib.concatLists (lib.mapAttrsToList routeServerSessions ixes)
   );
 in
 {
@@ -158,7 +197,9 @@ in
     node
     others
     tunnels
+    ixes
     interface
+    ixInterface
     rtrPort
     birdConfig
     ;

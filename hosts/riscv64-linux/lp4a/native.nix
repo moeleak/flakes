@@ -20,10 +20,20 @@ import nixpkgs {
         }
       );
 
-      # The Haskell packages that GHC's build system is made of.
       haskell = prev.haskell // {
+        # The Haskell packages that GHC's build system is made of.
         packageOverrides = _: haskellPrev: {
           mkDerivation = args: haskellPrev.mkDerivation (args // { doCheck = false; });
+        };
+
+        # On the board every fourth start of GHC, and of what it compiles,
+        # never got past the runtime system's setup. Not so under QEMU, which
+        # has a larger address space, so the GHC that builds this one stays as
+        # it is.
+        compiler = prev.haskell.compiler // {
+          ghc912 = prev.haskell.compiler.ghc912.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./ghc-heap-reservation.patch ];
+          });
         };
       };
     })

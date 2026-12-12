@@ -301,11 +301,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797071103,
-        "narHash": "sha256-BgCwmFeGpd+c/6I09Vs1Jr1hpSoDmLU584DX8Djiwm8=",
+        "lastModified": 1797071842,
+        "narHash": "sha256-PFdd5B2omsVUtdaZyX4vpTgC1uemGnO0ODxpQ1AyBgY=",
         "owner": "moeleak",
         "repo": "nixpkgs",
-        "rev": "45e75ee9b61547eba5bf898f045b006bb581f40c",
+        "rev": "d56d8eb6baeb3c9e67f6a64db683f8a7f0a7b715",
         "type": "github"
       },
       "original": {

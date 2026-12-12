@@ -179,11 +179,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793195328,
-        "narHash": "sha256-DQhOjPKjglbUv/VHzFjZjUIKWehTuT8TTVWB2MVSL2g=",
+        "lastModified": 1797058041,
+        "narHash": "sha256-eJzbI9B9jCEA1TuCys5AcSw+jgAJG1omHKh7qb56Qfs=",
         "owner": "moeleak",
         "repo": "home-manager",
-        "rev": "5074d4cd9a419b446031111977c2e547a776f6ab",
+        "rev": "af1f2c80e6df9bdac64426af76f08ad74b5040f3",
         "type": "github"
       },
       "original": {

@@ -58,7 +58,7 @@ in
         hardware.nvidia-container-toolkit.enable = true;
         services.xserver.videoDrivers = [ "nvidia" ];
         environment.systemPackages = with pkgs; [
-          nvtopPackages.nvidia
+          nvtop
           cudaPackages.cudatoolkit
         ];
       }

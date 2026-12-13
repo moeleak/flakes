@@ -57,11 +57,11 @@ in
 
   # archive.dn42, a domain of its own beside `domain`, which
   # data/dns/archive.dn42 in the registry delegates to the same nameservers
-  # (dns.nix serves it). It names the node `archive.node` by that node's
-  # addresses: vm1 (lib/vms.nix), which serves it itself.
+  # (dns.nix serves it). The apex and wildcard share these addresses.
   archive = {
     domain = "archive.dn42";
-    node = "vm1";
+    ipv4 = "172.23.31.125";
+    ipv6 = "fd9b:7680:aabb:ff::80";
   };
 
   # What the clients send to the nodes: DN42 itself. Its affiliates in

@@ -71,6 +71,10 @@
       flake = false;
     };
 
+    # Codex and T3 Code. It keeps its own nixpkgs: its binary cache
+    # (modules/common/nix.nix) only has what it builds with that one.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
     # The same version as nixpkgs' colmena CLI, which reads `colmenaHive`.
     colmena = {
       url = "github:nix-community/colmena/v0.5.0";

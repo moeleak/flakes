@@ -1,6 +1,7 @@
 # Fonts and graphical applications.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -8,6 +9,7 @@
 let
   cfg = config.my.packages.desktop;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
+  llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
   options.my.packages.desktop = lib.mkOption {
@@ -30,6 +32,9 @@ in
         pkgs.thunderbird
         pkgs.pizarra-gpui
         pkgs.maltoria
+        # nixpkgs builds T3 Code without T3 Connect (NixOS/nixpkgs#606952).
+        llmAgents.t3code
+        llmAgents.t3code-desktop
       ]
       ++ lib.optionals isLinux [
         pkgs.wemeet

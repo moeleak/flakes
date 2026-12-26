@@ -1,6 +1,7 @@
 # Compilers, build tools and coding agents.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -8,6 +9,7 @@
 let
   cfg = config.my.packages.dev;
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+  llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
   options.my.packages.dev = lib.mkOption {
@@ -18,9 +20,9 @@ in
   config = lib.mkIf (cfg != null) {
     home-manager.users.${config.my.user} = {
       home.packages = [
-        pkgs.claude-code
+        llmAgents.claude-code
         pkgs.claude-swap
-        pkgs.codex
+        llmAgents.codex
         pkgs.codex-auth
         pkgs.openspec
         pkgs.branchfs

@@ -6,6 +6,7 @@
 }:
 
 let
+  llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   managedUsers = {
     moeleak = {
       isNormalUser = true;
@@ -150,8 +151,8 @@ in
       rust-analyzer
       python314
       iotop
-      codex
-      claude-code
+      llmAgents.codex
+      llmAgents.claude-code
       devenv
       tree
       qemu
